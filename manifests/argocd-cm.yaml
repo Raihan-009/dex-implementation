@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  # ArgoCD's own URL — must match what GitHub OAuth callback expects.
+  # With port-forward this is https://localhost:8080
+  url: https://localhost:8080
+
+  dex.config: |
+    connectors:
+    - type: github
+      id: github
+      name: GitHub
+      config:
+        clientID: $dex.github.clientID
+        clientSecret: $dex.github.clientSecret
+        redirectURI: https://localhost:8080/api/dex/callback
+        # Optional: restrict to a specific GitHub org.
+        # Remove the 'orgs' block to allow any GitHub user.
+        orgs:
+        - name: YOUR_GITHUB_ORG
+        # Uncomment to also load team membership for RBAC:
+        # loadAllGroups: false
+        # teamNameField: slug
