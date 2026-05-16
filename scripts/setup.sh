@@ -75,16 +75,17 @@ ok "argocd-secret patched."
 echo ""
 info "Step 5/6 — Applying ArgoCD ConfigMaps (Dex config + RBAC)"
 
-# Resolve org placeholder — if GITHUB_ORG is set restrict to org, else remove the orgs block
+# Build argocd-cm — strip the orgs block entirely for personal accounts
 if [[ -n "${GITHUB_ORG:-}" ]]; then
-  ORGS_BLOCK="        orgs:\n        - name: ${GITHUB_ORG}"
+  # Org account: substitute placeholder with the real org name
+  sed "s|YOUR_GITHUB_ORG|${GITHUB_ORG}|g" "${ROOT_DIR}/manifests/argocd-cm.yaml" | \
+    kubectl apply -f -
 else
-  ORGS_BLOCK="        # orgs: []  # No org restriction — any GitHub user may authenticate"
+  # Personal account: remove the orgs block so any GitHub user can authenticate
+  grep -v "^\s*orgs:" "${ROOT_DIR}/manifests/argocd-cm.yaml" | \
+    grep -v "^\s*- name: YOUR_GITHUB_ORG" | \
+    kubectl apply -f -
 fi
-
-# Build argocd-cm from template
-sed "s|YOUR_GITHUB_ORG|${GITHUB_ORG:-}|g" "${ROOT_DIR}/manifests/argocd-cm.yaml" | \
-  kubectl apply -f -
 
 # Build argocd-rbac-cm from template
 sed \
